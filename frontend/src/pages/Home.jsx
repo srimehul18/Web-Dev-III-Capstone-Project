@@ -641,7 +641,7 @@ function Home() {
                   <BriefcaseBusiness size={19} />
                 </div>
                 <span className="text-lg font-bold">
-                  JobPortal<span className="text-blue-400">.</span>
+                  Nexvanta<span className="text-blue-400">.</span>
                 </span>
               </a>
 
@@ -666,7 +666,7 @@ function Home() {
           </div>
 
           <div className="border-t border-white/[0.08] mt-10 pt-6 flex flex-col sm:flex-row justify-between gap-3 text-xs text-gray-600">
-            <p>© 2026 JobPortal. All rights reserved.</p>
+            <p>© 2026 Nexvanta. All rights reserved.</p>
             <p>Built to connect talent with opportunity.</p>
           </div>
         </div>

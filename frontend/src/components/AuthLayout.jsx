@@ -21,7 +21,7 @@ function AuthLayout({ children, title, subtitle, isRegister = false }) {
             <BriefcaseBusiness size={21} />
           </div>
           <span className="text-xl font-bold">
-            JobPortal<span className="text-blue-400">.</span>
+            Nexvanta<span className="text-blue-400">.</span>
           </span>
         </a>
 
@@ -72,7 +72,7 @@ function AuthLayout({ children, title, subtitle, isRegister = false }) {
         </div>
 
         <p className="relative text-gray-600 text-xs">
-          © 2026 JobPortal. All rights reserved.
+          © 2026 Nexvanta. All rights reserved.
         </p>
 
       </div>
@@ -87,7 +87,7 @@ function AuthLayout({ children, title, subtitle, isRegister = false }) {
             justify-center gap-2 mb-12">
             <BriefcaseBusiness className="text-blue-400" />
             <span className="font-bold text-xl">
-              JobPortal<span className="text-blue-400">.</span>
+              Nexvanta<span className="text-blue-400">.</span>
             </span>
           </a>
 

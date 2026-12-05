@@ -23,7 +23,7 @@ function Navbar() {
             <BriefcaseBusiness size={21} className="text-white" />
           </div>
           <span className="text-xl font-bold tracking-tight text-white">
-            JobPortal<span className="text-blue-400">.</span>
+            Nexvanta<span className="text-blue-400">.</span>
           </span>
         </Link>
 

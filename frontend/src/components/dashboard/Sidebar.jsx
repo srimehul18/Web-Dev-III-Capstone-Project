@@ -50,7 +50,7 @@ function Sidebar({ role, mobileOpen, setMobileOpen }) {
       {mobileOpen && <div onClick={() => setMobileOpen(false)} className="fixed inset-0 bg-black/60 z-40 lg:hidden" />}
       <aside className={`fixed inset-y-0 left-0 z-50 w-64 bg-[#0B1220] border-r border-white/[0.08] flex flex-col transition-transform duration-300 ${mobileOpen ? "translate-x-0" : "-translate-x-full"} lg:translate-x-0`}>
         <div className="h-[76px] px-6 flex items-center justify-between border-b border-white/[0.08]">
-          <Link to="/" className="flex items-center gap-3"><div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center"><BriefcaseBusiness size={19} className="text-white" /></div><span className="text-lg font-bold text-white">JobPortal<span className="text-blue-400">.</span></span></Link>
+          <Link to="/" className="flex items-center gap-3"><div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center"><BriefcaseBusiness size={19} className="text-white" /></div><span className="text-lg font-bold text-white">Nexvanta<span className="text-blue-400">.</span></span></Link>
           <button onClick={() => setMobileOpen(false)} className="lg:hidden text-gray-400" aria-label="Close sidebar"><X size={20} /></button>
         </div>
         <div className="px-5 py-6">
