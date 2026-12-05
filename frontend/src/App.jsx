@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom"
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom"
 import Home from "./pages/Home"
 import Login from "./pages/Login"
 import Register from "./pages/Register"
@@ -19,10 +19,23 @@ import AdminJobs from "./pages/admin/AdminJobs"
 import ProtectedRoute from "./components/ProtectedRoute"
 import { AuthProvider, useAuth, getDashboardPath } from "./context/AuthContext"
 import Settings from "./pages/Settings"
+import JobDetails from "./pages/JobDetails"
+import CompanyDetails from "./pages/CompanyDetails"
 
 function GuestRoute({ children }) {
   const { user } = useAuth()
-  return user ? <Navigate to={getDashboardPath(user.role)} replace /> : children
+  const location = useLocation()
+
+  return user ? (
+    <Navigate
+      to={
+        typeof location.state?.from === "string"
+          ? location.state.from
+          : getDashboardPath(user.role)
+      }
+      replace
+    />
+  ) : children
 }
 
 function AppRoutes() {
@@ -60,6 +73,8 @@ function AppRoutes() {
       </Route>
 
       <Route path="/recruiter/*" element={<Navigate to="/employer" replace />} />
+      <Route path="/companies/:id" element={<CompanyDetails />} />
+      <Route path="/jobs/:id" element={<JobDetails />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

@@ -1,13 +1,14 @@
-
 import { useState } from "react"
-import { Link, useNavigate } from "react-router-dom"
+import { Link, useLocation, useNavigate } from "react-router-dom"
 import { Eye, EyeOff, Mail, Lock, ArrowRight } from "lucide-react"
 import AuthLayout from "../components/AuthLayout"
 import { useAuth, getDashboardPath } from "../context/AuthContext"
 
 function Login() {
   const navigate = useNavigate()
+  const location = useLocation()
   const { login } = useAuth()
+
   const [showPassword, setShowPassword] = useState(false)
   const [remember, setRemember] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -26,26 +27,42 @@ function Login() {
   }
 
   const handleSubmit = async (e) => {
-    e.preventDefault()
+  e.preventDefault()
 
-    if (!formData.email || !formData.password) {
-      setError("Please fill in all fields.")
-      return
-    }
-
-    try {
-      setLoading(true)
-      const user = await login(formData, remember)
-      navigate(getDashboardPath(user.role), { replace: true })
-    } catch (error) {
-      setError(error.response?.data?.message || "Unable to log in. Please try again.")
-    } finally {
-      setLoading(false)
-    }
+  if (!formData.email || !formData.password) {
+    setError("Please fill in all fields.")
+    return
   }
 
+  try {
+    setLoading(true)
+    setError("")
+
+    const user = await login(formData, remember)
+
+    const destination = location.state?.from
+
+    navigate(
+      typeof destination === "string"
+        ? destination
+        : getDashboardPath(user.role),
+      { replace: true }
+    )
+  } catch (error) {
+    setError(
+      error.response?.data?.message ||
+      "Unable to log in. Please try again."
+    )
+  } finally {
+    setLoading(false)
+  }
+}
+
   return (
-    <AuthLayout title="Welcome back" subtitle="Enter your details to access your account.">
+    <AuthLayout
+      title="Welcome back"
+      subtitle="Enter your details to access your account."
+    >
       <form onSubmit={handleSubmit} className="space-y-5">
         <div>
           <label className="block text-sm font-medium text-gray-300 mb-2">
@@ -70,7 +87,10 @@ function Login() {
             <label className="text-sm font-medium text-gray-300">
               Password
             </label>
-            <Link to="/forgot-password" className="text-xs text-blue-400 hover:text-blue-300">
+            <Link
+              to="/forgot-password"
+              className="text-xs text-blue-400 hover:text-blue-300"
+            >
               Forgot password?
             </Link>
           </div>
@@ -107,7 +127,10 @@ function Login() {
         </label>
 
         {error && (
-          <div role="alert" className="bg-red-500/10 border border-red-500/20 text-red-400 text-sm p-3 rounded-xl">
+          <div
+            role="alert"
+            className="bg-red-500/10 border border-red-500/20 text-red-400 text-sm p-3 rounded-xl"
+          >
             {error}
           </div>
         )}
@@ -125,7 +148,10 @@ function Login() {
       <div className="mt-8 text-center">
         <p className="text-gray-500 text-sm">
           Don't have an account?{" "}
-          <Link to="/register" className="text-blue-400 font-semibold hover:text-blue-300">
+          <Link
+            to="/register"
+            className="text-blue-400 font-semibold hover:text-blue-300"
+          >
             Create account
           </Link>
         </p>

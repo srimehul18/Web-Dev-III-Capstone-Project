@@ -21,7 +21,7 @@ const jobSchema = new mongoose.Schema(
 
     employmentType: {
       type: String,
-      enum: ["full-time", "part-time", "contract", "remote"],
+      enum: ["full-time", "part-time", "contract", "remote", "internship"],
       required: true
     },
 

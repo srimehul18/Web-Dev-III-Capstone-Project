@@ -68,6 +68,7 @@ export const getJobs = async (req, res) => {
             employmentType,
             experience,
             skills,
+            company,
             minSalary,
             maxSalary,
             page = 1,
@@ -85,6 +86,7 @@ export const getJobs = async (req, res) => {
         if (employmentType) filters.employmentType = employmentType
         if (experience) filters.experience = { $regex: experience, $options: "i" }
         if (skills) filters.skills = { $in: skills.split(",").map(skill => new RegExp(skill.trim(), "i")) }
+        if (company) filters.company = company
 
         if (search) {
             filters.$or = [
