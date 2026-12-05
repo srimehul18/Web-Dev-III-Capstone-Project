@@ -1,6 +1,6 @@
 import User from "../models/User.js"
 import Job from "../models/Job.js"
-import fs from "fs"
+import cloudinary from "../config/cloudinary.js"
 
 export const getMyProfile = async (req, res) => {
   try {
@@ -44,21 +44,32 @@ export const updateMyProfile = async (req, res) => {
   }
 }
 
+
 export const uploadMyResume = async (req, res) => {
   try {
     if (!req.file) {
-      return res.status(400).json({ message: "Please upload a PDF resume" })
+      return res.status(400).json({
+        message: "Please upload a PDF resume"
+      })
     }
 
-    if (req.user.resume && req.user.resume.startsWith("/uploads/")) {
-      const oldPath = `.${req.user.resume}`
+    const uploadResult = await new Promise((resolve, reject) => {
+      const uploadStream = cloudinary.uploader.upload_stream(
+        {
+          folder: "job-portal/resumes",
+          resource_type: "raw",
+          public_id: `${req.user._id}-${Date.now()}.pdf`
+        },
+        (error, result) => {
+          if (error) reject(error)
+          else resolve(result)
+        }
+      )
 
-      if (fs.existsSync(oldPath)) {
-        fs.unlinkSync(oldPath)
-      }
-    }
+      uploadStream.end(req.file.buffer)
+    })
 
-    req.user.resume = `/uploads/resumes/${req.file.filename}`
+    req.user.resume = uploadResult.secure_url
     await req.user.save()
 
     return res.status(200).json({
@@ -66,34 +77,12 @@ export const uploadMyResume = async (req, res) => {
       resume: req.user.resume
     })
   } catch (error) {
-    if (req.file && fs.existsSync(req.file.path)) {
-      fs.unlinkSync(req.file.path)
-    }
-
-    return res.status(500).json({ message: error.message })
+    return res.status(500).json({
+      message: error.message || "Resume upload failed"
+    })
   }
 }
 
-export const saveJob = async (req, res) => {
-  try {
-    const job = await Job.findById(req.params.jobId)
-
-    if (!job || job.status !== "active" || job.deadline <= new Date()) {
-      return res.status(404).json({ message: "Job not found or unavailable" })
-    }
-
-    if (req.user.savedJobs.some(id => id.toString() === job._id.toString())) {
-      return res.status(409).json({ message: "Job already saved" })
-    }
-
-    req.user.savedJobs.push(job._id)
-    await req.user.save()
-
-    return res.status(200).json({ message: "Job saved successfully" })
-  } catch (error) {
-    return res.status(500).json({ message: error.message })
-  }
-}
 
 export const removeSavedJob = async (req, res) => {
   try {
