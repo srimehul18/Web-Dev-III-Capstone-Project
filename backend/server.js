@@ -6,6 +6,7 @@ import authRoutes from "./routes/authRoutes.js"
 import userRoutes from "./routes/userRoutes.js"
 import companyRoutes from "./routes/companyRoutes.js"
 import jobRoutes from "./routes/jobRoutes.js"
+import applicationRoutes from "./routes/applicationRoutes.js"
 
 dotenv.config();
 
@@ -22,6 +23,7 @@ app.use("/api/auth", authRoutes)
 app.use("/api/users", userRoutes)
 app.use("/api/companies", companyRoutes)
 app.use("/api/jobs", jobRoutes)
+app.use("/api/applications", applicationRoutes)
 
 app.get("/", (req, res) => {
   res.json({ message: "Job Portal API is running!" });
