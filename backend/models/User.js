@@ -66,7 +66,21 @@ const userSchema = new mongoose.Schema(
     savedJobs: [{
       type: mongoose.Schema.Types.ObjectId,
       ref: "Job"
-    }]
+    }],
+    notificationPreferences: {
+      applicationUpdates: {
+        type: Boolean,
+        default: true
+      },
+      jobAlerts: {
+        type: Boolean,
+        default: true
+      },
+      marketingEmails: {
+        type: Boolean,
+        default: false
+      }
+    }
 
   },
   {

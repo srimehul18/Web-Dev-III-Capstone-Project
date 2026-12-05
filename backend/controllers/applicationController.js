@@ -1,6 +1,7 @@
 import Application from "../models/Application.js"
 import Job from "../models/Job.js"
 import Notification from "../models/Notification.js"
+import User from "../models/User.js"
 
 export const applyForJob = async (req, res) => {
     try {
@@ -34,13 +35,18 @@ export const applyForJob = async (req, res) => {
             coverLetter
         })
 
-        await Notification.create({
-            recipient: job.postedBy,
-            title: "New job application",
-            message: `${req.user.name} applied for ${job.title}`,
-            type: "application",
-            relatedId: application._id
-        })
+        const employer = await User.findById(job.postedBy)
+            .select("notificationPreferences")
+
+        if (employer?.notificationPreferences?.applicationUpdates !== false) {
+            await Notification.create({
+                recipient: job.postedBy,
+                title: "New job application",
+                message: `${req.user.name} applied for ${job.title}`,
+                type: "application",
+                relatedId: application._id
+            })
+        }
 
         return res.status(201).json({
             message: "Application submitted successfully",

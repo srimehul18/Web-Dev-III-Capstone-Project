@@ -18,6 +18,7 @@ import AdminCompanies from "./pages/admin/AdminCompanies"
 import AdminJobs from "./pages/admin/AdminJobs"
 import ProtectedRoute from "./components/ProtectedRoute"
 import { AuthProvider, useAuth, getDashboardPath } from "./context/AuthContext"
+import Settings from "./pages/Settings"
 
 function GuestRoute({ children }) {
   const { user } = useAuth()
@@ -37,6 +38,7 @@ function AppRoutes() {
         <Route path="/candidate/applications" element={<Applications />} />
         <Route path="/candidate/saved" element={<SavedJobs />} />
         <Route path="/candidate/profile" element={<Profile />} />
+        <Route path="/candidate/settings" element={<Settings role="candidate" />} />
       </Route>
 
       <Route element={<ProtectedRoute allowedRoles={["employer"]} />}>
@@ -46,6 +48,7 @@ function AppRoutes() {
         <Route path="/employer/jobs/:id/edit" element={<JobForm />} />
         <Route path="/employer/applicants" element={<Applicants />} />
         <Route path="/employer/company" element={<CompanyProfile />} />
+        <Route path="/employer/settings" element={<Settings role="recruiter" />} />
       </Route>
 
       <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
@@ -53,6 +56,7 @@ function AppRoutes() {
         <Route path="/admin/users" element={<AdminUsers />} />
         <Route path="/admin/companies" element={<AdminCompanies />} />
         <Route path="/admin/jobs" element={<AdminJobs />} />
+        <Route path="/admin/settings" element={<Settings role="admin" />} />
       </Route>
 
       <Route path="/recruiter/*" element={<Navigate to="/employer" replace />} />
