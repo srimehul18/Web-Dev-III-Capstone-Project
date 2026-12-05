@@ -6,7 +6,7 @@ Nexvanta is a full-stack job and internship portal designed to connect candidate
 
 The platform also includes an administrative dashboard for managing users, companies, job listings, and reported content.
 
-🔗 **Live Demo:** [https://nexvanta.vercel.app](https://nexvanta.vercel.app)
+🔗 **Live Demo:** [https://nexvanta-jobs.vercel.app](https://nexvanta-jobs.vercel.app)
 
 ---
 
@@ -232,7 +232,7 @@ Nexvanta is deployed using:
 | Backend | Render |
 | Database | MongoDB Atlas |
 
-**Live Application:** https://nexvanta.vercel.app
+**Live Application:** https://nexvanta-jobs.vercel.app
 
 The frontend communicates with the deployed backend through environment-based API configuration.
 

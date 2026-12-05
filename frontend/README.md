@@ -58,7 +58,7 @@ npm run build
 
 The frontend communicates with the Nexvanta REST API using Axios. Configure `VITE_API_URL` to point to the backend server.
 
-**Live Application:** https://nexvanta.vercel.app
+**Live Application:** https://nexvanta-jobs.vercel.app
 
 ---
 
