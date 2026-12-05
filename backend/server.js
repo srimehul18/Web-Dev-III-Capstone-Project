@@ -7,18 +7,23 @@ import userRoutes from "./routes/userRoutes.js"
 import companyRoutes from "./routes/companyRoutes.js"
 import jobRoutes from "./routes/jobRoutes.js"
 import applicationRoutes from "./routes/applicationRoutes.js"
+import path from "path"
+import { fileURLToPath } from "url"
 
-dotenv.config();
+dotenv.config()
+const __filename = fileURLToPath(import.meta.url)
+const __dirname = path.dirname(__filename)
 
-const app = express();
+const app = express()
 
 app.use(cors({
   origin: "http://localhost:5173",
   credentials: true
-}));
+}))
 
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json())
+app.use("/uploads", express.static(path.join(__dirname, "uploads")))
+app.use(express.urlencoded({ extended: true }))
 app.use("/api/auth", authRoutes)
 app.use("/api/users", userRoutes)
 app.use("/api/companies", companyRoutes)

@@ -1,0 +1,131 @@
+import User from "../models/User.js"
+import Job from "../models/Job.js"
+import fs from "fs"
+
+export const getMyProfile = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id)
+      .populate("savedJobs", "title location type salary company")
+
+    return res.status(200).json({ user })
+  } catch (error) {
+    return res.status(500).json({ message: error.message })
+  }
+}
+
+export const updateMyProfile = async (req, res) => {
+  try {
+    const allowedFields = ["name", "phone", "location", "bio", "skills"]
+
+    allowedFields.forEach((field) => {
+      if (req.body[field] !== undefined) {
+        req.user[field] = req.body[field]
+      }
+    })
+
+    await req.user.save()
+
+    return res.status(200).json({
+      message: "Profile updated successfully",
+      user: {
+        id: req.user._id,
+        name: req.user.name,
+        email: req.user.email,
+        role: req.user.role,
+        phone: req.user.phone,
+        location: req.user.location,
+        bio: req.user.bio,
+        skills: req.user.skills,
+        resume: req.user.resume
+      }
+    })
+  } catch (error) {
+    return res.status(500).json({ message: error.message })
+  }
+}
+
+export const uploadMyResume = async (req, res) => {
+  try {
+    if (!req.file) {
+      return res.status(400).json({ message: "Please upload a PDF resume" })
+    }
+
+    if (req.user.resume && req.user.resume.startsWith("/uploads/")) {
+      const oldPath = `.${req.user.resume}`
+
+      if (fs.existsSync(oldPath)) {
+        fs.unlinkSync(oldPath)
+      }
+    }
+
+    req.user.resume = `/uploads/resumes/${req.file.filename}`
+    await req.user.save()
+
+    return res.status(200).json({
+      message: "Resume uploaded successfully",
+      resume: req.user.resume
+    })
+  } catch (error) {
+    if (req.file && fs.existsSync(req.file.path)) {
+      fs.unlinkSync(req.file.path)
+    }
+
+    return res.status(500).json({ message: error.message })
+  }
+}
+
+export const saveJob = async (req, res) => {
+  try {
+    const job = await Job.findById(req.params.jobId)
+
+    if (!job || job.status !== "active" || job.deadline <= new Date()) {
+      return res.status(404).json({ message: "Job not found or unavailable" })
+    }
+
+    if (req.user.savedJobs.some(id => id.toString() === job._id.toString())) {
+      return res.status(409).json({ message: "Job already saved" })
+    }
+
+    req.user.savedJobs.push(job._id)
+    await req.user.save()
+
+    return res.status(200).json({ message: "Job saved successfully" })
+  } catch (error) {
+    return res.status(500).json({ message: error.message })
+  }
+}
+
+export const removeSavedJob = async (req, res) => {
+  try {
+    req.user.savedJobs = req.user.savedJobs.filter(
+      id => id.toString() !== req.params.jobId
+    )
+
+    await req.user.save()
+
+    return res.status(200).json({ message: "Job removed from saved jobs" })
+  } catch (error) {
+    return res.status(500).json({ message: error.message })
+  }
+}
+
+export const getSavedJobs = async (req, res) => {
+  try {
+    const user = await User.findById(req.user._id)
+      .populate({
+        path: "savedJobs",
+        match: { status: "active", deadline: { $gt: new Date() } },
+        populate: {
+          path: "company",
+          select: "name logo location"
+        }
+      })
+
+    return res.status(200).json({
+      count: user.savedJobs.length,
+      jobs: user.savedJobs
+    })
+  } catch (error) {
+    return res.status(500).json({ message: error.message })
+  }
+}

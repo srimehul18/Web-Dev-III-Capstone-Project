@@ -33,7 +33,41 @@ const userSchema = new mongoose.Schema(
     isActive: {
       type: Boolean,
       default: true
-    }
+    },
+
+    phone: {
+      type: String,
+      trim: true,
+      default: ""
+    },
+
+    location: {
+      type: String,
+      trim: true,
+      default: ""
+    },
+
+    bio: {
+      type: String,
+      maxlength: 500,
+      default: ""
+    },
+
+    skills: [{
+      type: String,
+      trim: true
+    }],
+
+    resume: {
+      type: String,
+      default: ""
+    },
+
+    savedJobs: [{
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Job"
+    }]
+
   },
   {
     timestamps: true

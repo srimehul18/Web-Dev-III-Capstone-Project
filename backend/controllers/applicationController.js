@@ -3,7 +3,8 @@ import Job from "../models/Job.js"
 
 export const applyForJob = async (req, res) => {
   try {
-    const { resume, coverLetter } = req.body
+    const { coverLetter } = req.body
+    const resume = req.body.resume || req.user.resume
     const { jobId } = req.params
 
     if (!resume) {
