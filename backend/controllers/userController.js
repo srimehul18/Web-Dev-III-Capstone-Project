@@ -83,6 +83,40 @@ export const uploadMyResume = async (req, res) => {
   }
 }
 
+export const saveJob = async (req, res) => {
+  try {
+    const { jobId } = req.params
+
+    const job = await Job.findById(jobId)
+
+    if (!job || job.status !== "active" || job.deadline <= new Date()) {
+      return res.status(404).json({
+        message: "Job is unavailable"
+      })
+    }
+
+    const alreadySaved = req.user.savedJobs.some(
+      id => id.toString() === jobId
+    )
+
+    if (alreadySaved) {
+      return res.status(409).json({
+        message: "Job is already saved"
+      })
+    }
+
+    req.user.savedJobs.push(jobId)
+    await req.user.save()
+
+    return res.status(200).json({
+      message: "Job saved successfully"
+    })
+  } catch (error) {
+    return res.status(500).json({
+      message: error.message
+    })
+  }
+}
 
 export const removeSavedJob = async (req, res) => {
   try {
