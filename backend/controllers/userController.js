@@ -58,6 +58,8 @@ export const uploadMyResume = async (req, res) => {
         {
           folder: "job-portal/resumes",
           resource_type: "raw",
+          type: "upload",
+          access_mode: "public",
           public_id: `${req.user._id}-${Date.now()}.pdf`
         },
         (error, result) => {
