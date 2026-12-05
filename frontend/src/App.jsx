@@ -8,7 +8,14 @@ import Applications from "./pages/candidate/Applications"
 import SavedJobs from "./pages/candidate/SavedJobs"
 import Profile from "./pages/candidate/Profile"
 import RecruiterDashboard from "./pages/recruiter/RecruiterDashboard"
+import EmployerJobs from "./pages/recruiter/EmployerJobs"
+import JobForm from "./pages/recruiter/JobForm"
+import Applicants from "./pages/recruiter/Applicants"
+import CompanyProfile from "./pages/recruiter/CompanyProfile"
 import AdminDashboard from "./pages/admin/AdminDashboard"
+import AdminUsers from "./pages/admin/AdminUsers"
+import AdminCompanies from "./pages/admin/AdminCompanies"
+import AdminJobs from "./pages/admin/AdminJobs"
 import ProtectedRoute from "./components/ProtectedRoute"
 import { AuthProvider, useAuth, getDashboardPath } from "./context/AuthContext"
 
@@ -34,13 +41,21 @@ function AppRoutes() {
 
       <Route element={<ProtectedRoute allowedRoles={["employer"]} />}>
         <Route path="/employer" element={<RecruiterDashboard />} />
+        <Route path="/employer/jobs" element={<EmployerJobs />} />
+        <Route path="/employer/jobs/new" element={<JobForm />} />
+        <Route path="/employer/jobs/:id/edit" element={<JobForm />} />
+        <Route path="/employer/applicants" element={<Applicants />} />
+        <Route path="/employer/company" element={<CompanyProfile />} />
       </Route>
 
       <Route element={<ProtectedRoute allowedRoles={["admin"]} />}>
         <Route path="/admin" element={<AdminDashboard />} />
+        <Route path="/admin/users" element={<AdminUsers />} />
+        <Route path="/admin/companies" element={<AdminCompanies />} />
+        <Route path="/admin/jobs" element={<AdminJobs />} />
       </Route>
 
-      <Route path="/recruiter" element={<Navigate to="/employer" replace />} />
+      <Route path="/recruiter/*" element={<Navigate to="/employer" replace />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   )

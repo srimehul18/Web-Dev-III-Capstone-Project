@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react"
 import { Link } from "react-router-dom"
+import { getMyProfile } from "../../api/candidate"
 import {
     Search,
     MapPin,
@@ -73,7 +74,7 @@ function Jobs() {
     const [page, setPage] = useState(1)
     const [pages, setPages] = useState(1)
     const [total, setTotal] = useState(0)
-
+    const [hasResume, setHasResume] = useState(false)
     const [loading, setLoading] = useState(true)
     const [error, setError] = useState("")
     const [actionMessage, setActionMessage] = useState("")
@@ -121,6 +122,14 @@ function Jobs() {
     useEffect(() => {
         fetchJobs(1, initialFilters)
         fetchSavedJobs()
+
+        getMyProfile()
+            .then((profile) => {
+                setHasResume(Boolean(profile.resume))
+            })
+            .catch(() => {
+                setHasResume(false)
+            })
     }, [])
 
     const updateFilter = (key, value) => {
@@ -171,7 +180,7 @@ function Jobs() {
     const handleApply = async (event) => {
         event.preventDefault()
 
-        if (!user?.resume) {
+        if ( !hasResume)  {
             setActionError("Please upload your resume in My Profile before applying.")
             return
         }
@@ -415,8 +424,8 @@ function Jobs() {
                                                 onClick={() => handleSave(job._id)}
                                                 disabled={savingId === job._id}
                                                 className={`p-2 rounded-lg border transition ${isSaved
-                                                        ? "text-blue-400 bg-blue-500/10 border-blue-500/20"
-                                                        : "text-gray-500 border-white/[0.08] hover:text-blue-400 hover:border-blue-500/20"
+                                                    ? "text-blue-400 bg-blue-500/10 border-blue-500/20"
+                                                    : "text-gray-500 border-white/[0.08] hover:text-blue-400 hover:border-blue-500/20"
                                                     }`}
                                                 title={isSaved ? "Remove saved job" : "Save job"}
                                             >
@@ -560,7 +569,7 @@ function Jobs() {
                         <form onSubmit={handleApply} className="p-5">
                             <div className="bg-[#0B1220] border border-white/[0.08] rounded-xl p-4 mb-5">
                                 <p className="text-gray-400 text-xs">Applying with</p>
-                                {user?.resume ? (
+                                {hasResume ? (
                                     <p className="text-emerald-400 text-sm mt-1 flex items-center gap-2">
                                         <BriefcaseBusiness size={15} />
                                         Resume uploaded
@@ -600,7 +609,7 @@ function Jobs() {
 
                             <button
                                 type="submit"
-                                disabled={applying || !user?.resume}
+                                disabled={applying || !hasResume}
                                 className="w-full mt-4 bg-blue-600 hover:bg-blue-500 disabled:opacity-40 disabled:cursor-not-allowed text-white rounded-xl py-3 text-sm font-semibold flex items-center justify-center gap-2"
                             >
                                 <Send size={15} />
