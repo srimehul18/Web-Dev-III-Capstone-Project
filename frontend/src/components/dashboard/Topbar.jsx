@@ -1,5 +1,6 @@
 
 import { useEffect, useRef, useState } from "react"
+import { useNavigate } from "react-router-dom"
 import {
   Menu,
   Bell,
@@ -13,7 +14,6 @@ import {
   X,
   LogOut
 } from "lucide-react"
-import { useNavigate } from "react-router-dom"
 import { useAuth } from "../../context/AuthContext"
 import {
   getNotifications,
@@ -80,6 +80,7 @@ function Topbar({ onMenuClick, role }) {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState("")
   const [actionLoading, setActionLoading] = useState("")
+  const [searchQuery, setSearchQuery] = useState("")
 
   const currentRole = role || user?.role
 
@@ -88,6 +89,17 @@ function Topbar({ onMenuClick, role }) {
     employer: "Employer workspace",
     recruiter: "Employer workspace",
     admin: "Admin workspace"
+  }
+
+  const handleQuickSearch = (e) => {
+    e.preventDefault()
+
+    const query = searchQuery.trim()
+
+    if (!query) return
+
+    navigate(`/candidate/jobs?search=${encodeURIComponent(query)}`)
+    setSearchQuery("")
   }
 
   const fetchNotifications = async () => {
@@ -272,10 +284,27 @@ function Topbar({ onMenuClick, role }) {
       </div>
 
       <div className="flex items-center gap-3 md:gap-5">
-        <button className="hidden md:flex items-center gap-2 bg-[#111C30] border border-white/[0.08] rounded-lg px-3 py-2 text-gray-500 text-xs">
-          <Search size={15} />
-          Quick search...
-        </button>
+        <form
+          onSubmit={handleQuickSearch}
+          className="hidden md:flex items-center gap-2 bg-[#111C30] border border-white/[0.08] rounded-lg px-3 py-2 focus-within:border-blue-500/50 transition-all"
+        >
+          <button
+            type="submit"
+            aria-label="Search jobs"
+            className="text-gray-500 hover:text-blue-400 transition"
+          >
+            <Search size={15} />
+          </button>
+
+          <input
+            type="search"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder="Quick search..."
+            aria-label="Search jobs by title, company or skill"
+            className="w-28 bg-transparent text-xs text-white outline-none placeholder:text-gray-500 focus:w-40 transition-all"
+          />
+        </form>
 
         <div className="relative" ref={notificationRef}>
           <button
@@ -389,11 +418,13 @@ function Topbar({ onMenuClick, role }) {
                         }`}
                       >
                         <div className="flex items-start gap-3">
-                          <div className={`w-9 h-9 rounded-xl shrink-0 flex items-center justify-center ${
-                            notification.isRead
-                              ? "bg-[#1B2A42] text-gray-400"
-                              : "bg-blue-500/15 text-blue-400"
-                          }`}>
+                          <div
+                            className={`w-9 h-9 rounded-xl shrink-0 flex items-center justify-center ${
+                              notification.isRead
+                                ? "bg-[#1B2A42] text-gray-400"
+                                : "bg-blue-500/15 text-blue-400"
+                            }`}
+                          >
                             <Icon size={17} />
                           </div>
 

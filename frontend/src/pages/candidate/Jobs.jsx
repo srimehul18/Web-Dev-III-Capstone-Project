@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react"
-import { Link } from "react-router-dom"
+import { Link, useSearchParams } from "react-router-dom"
 import { getMyProfile } from "../../api/candidate"
 import {
     Search,
@@ -68,11 +68,20 @@ const formatDate = (date) => {
 
 function Jobs() {
     const { user } = useAuth()
+    const [searchParams, setSearchParams] = useSearchParams()
+    const urlSearch = searchParams.get("search") || ""
 
     const [jobs, setJobs] = useState([])
     const [savedIds, setSavedIds] = useState([])
-    const [filters, setFilters] = useState(initialFilters)
-    const [activeFilters, setActiveFilters] = useState(initialFilters)
+    const [filters, setFilters] = useState(() => ({
+        ...initialFilters,
+        search: urlSearch
+    }))
+
+    const [activeFilters, setActiveFilters] = useState(() => ({
+        ...initialFilters,
+        search: urlSearch
+    }))
     const [page, setPage] = useState(1)
     const [pages, setPages] = useState(1)
     const [total, setTotal] = useState(0)
@@ -89,6 +98,7 @@ function Jobs() {
     const [reportReason, setReportReason] = useState("")
     const [reportDetails, setReportDetails] = useState("")
     const [submittingReport, setSubmittingReport] = useState(false)
+
 
     const fetchJobs = async (currentPage = page, currentFilters = activeFilters) => {
         try {
@@ -126,7 +136,19 @@ function Jobs() {
     }
 
     useEffect(() => {
-        fetchJobs(1, initialFilters)
+        const nextFilters = {
+            ...initialFilters,
+            search: urlSearch
+        }
+
+        setFilters(nextFilters)
+        setActiveFilters(nextFilters)
+        setPage(1)
+
+        fetchJobs(1, nextFilters)
+    }, [urlSearch])
+
+    useEffect(() => {
         fetchSavedJobs()
 
         getMyProfile()
@@ -155,6 +177,7 @@ function Jobs() {
     const clearFilters = () => {
         setFilters(initialFilters)
         setActiveFilters(initialFilters)
+        setSearchParams({})
         setPage(1)
         fetchJobs(1, initialFilters)
     }
