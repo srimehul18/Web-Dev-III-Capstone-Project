@@ -1,3 +1,4 @@
+
 import { useEffect, useRef, useState } from "react"
 import {
   Menu,
@@ -48,6 +49,26 @@ const getNotificationIcon = (type) => {
   }
 }
 
+const getNotificationPath = (notification, role) => {
+  if (notification.type === "application") {
+    return role === "employer" || role === "recruiter"
+      ? "/employer/applicants"
+      : role === "candidate"
+        ? "/candidate/applications"
+        : null
+  }
+
+  if (notification.type === "status" && role === "candidate") {
+    return "/candidate/applications"
+  }
+
+  if (notification.type === "job" && role === "candidate") {
+    return "/candidate/jobs"
+  }
+
+  return null
+}
+
 function Topbar({ onMenuClick, role }) {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
@@ -59,6 +80,8 @@ function Topbar({ onMenuClick, role }) {
   const [isLoading, setIsLoading] = useState(true)
   const [error, setError] = useState("")
   const [actionLoading, setActionLoading] = useState("")
+
+  const currentRole = role || user?.role
 
   const roleName = {
     candidate: "Candidate workspace",
@@ -120,15 +143,15 @@ function Topbar({ onMenuClick, role }) {
       setActionLoading(notification._id)
       await markNotificationRead(notification._id)
 
-      setNotifications((current) =>
-        current.map((item) =>
+      setNotifications(current =>
+        current.map(item =>
           item._id === notification._id
             ? { ...item, isRead: true }
             : item
         )
       )
 
-      setUnreadCount((count) => Math.max(0, count - 1))
+      setUnreadCount(count => Math.max(0, count - 1))
     } catch (err) {
       setError(
         err.response?.data?.message || "Unable to update notification"
@@ -138,6 +161,39 @@ function Topbar({ onMenuClick, role }) {
     }
   }
 
+  const handleNotificationClick = async (notification) => {
+    const path = getNotificationPath(notification, currentRole)
+
+    if (!path || actionLoading) return
+
+    if (!notification.isRead) {
+      try {
+        setActionLoading(notification._id)
+        await markNotificationRead(notification._id)
+
+        setNotifications(current =>
+          current.map(item =>
+            item._id === notification._id
+              ? { ...item, isRead: true }
+              : item
+          )
+        )
+
+        setUnreadCount(count => Math.max(0, count - 1))
+      } catch (err) {
+        setError(
+          err.response?.data?.message || "Unable to update notification"
+        )
+        return
+      } finally {
+        setActionLoading("")
+      }
+    }
+
+    setIsOpen(false)
+    navigate(path)
+  }
+
   const handleMarkAllRead = async () => {
     if (!unreadCount) return
 
@@ -145,8 +201,8 @@ function Topbar({ onMenuClick, role }) {
       setActionLoading("all")
       await markAllNotificationsRead()
 
-      setNotifications((current) =>
-        current.map((item) => ({ ...item, isRead: true }))
+      setNotifications(current =>
+        current.map(item => ({ ...item, isRead: true }))
       )
 
       setUnreadCount(0)
@@ -160,18 +216,18 @@ function Topbar({ onMenuClick, role }) {
   }
 
   const handleDelete = async (id) => {
-    const notification = notifications.find((item) => item._id === id)
+    const notification = notifications.find(item => item._id === id)
 
     try {
       setActionLoading(id)
       await deleteNotification(id)
 
-      setNotifications((current) =>
-        current.filter((item) => item._id !== id)
+      setNotifications(current =>
+        current.filter(item => item._id !== id)
       )
 
       if (notification && !notification.isRead) {
-        setUnreadCount((count) => Math.max(0, count - 1))
+        setUnreadCount(count => Math.max(0, count - 1))
       }
     } catch (err) {
       setError(
@@ -189,7 +245,7 @@ function Topbar({ onMenuClick, role }) {
 
   const initials = user?.name
     ?.split(" ")
-    .map((part) => part[0])
+    .map(part => part[0])
     .join("")
     .slice(0, 2)
     .toUpperCase() || "U"
@@ -207,7 +263,7 @@ function Topbar({ onMenuClick, role }) {
 
         <div>
           <h2 className="text-white text-sm font-semibold">
-            {roleName[role] || "Workspace"}
+            {roleName[currentRole] || "Workspace"}
           </h2>
           <p className="text-gray-500 text-xs mt-1 hidden sm:block">
             Welcome back! Here's your overview.
@@ -302,16 +358,34 @@ function Topbar({ onMenuClick, role }) {
                     </p>
                   </div>
                 ) : (
-                  notifications.map((notification) => {
+                  notifications.map(notification => {
                     const Icon = getNotificationIcon(notification.type)
+                    const path = getNotificationPath(notification, currentRole)
+                    const isClickable = Boolean(path)
 
                     return (
                       <div
                         key={notification._id}
+                        role={isClickable ? "button" : undefined}
+                        tabIndex={isClickable ? 0 : undefined}
+                        onClick={() => handleNotificationClick(notification)}
+                        onKeyDown={e => {
+                          if (
+                            isClickable &&
+                            (e.key === "Enter" || e.key === " ")
+                          ) {
+                            e.preventDefault()
+                            handleNotificationClick(notification)
+                          }
+                        }}
                         className={`px-4 py-4 border-b border-white/[0.06] transition ${
                           notification.isRead
                             ? "bg-transparent"
                             : "bg-blue-500/[0.06]"
+                        } ${
+                          isClickable
+                            ? "cursor-pointer hover:bg-white/[0.05] focus:outline-none focus:bg-white/[0.05]"
+                            : ""
                         }`}
                       >
                         <div className="flex items-start gap-3">
@@ -347,7 +421,10 @@ function Topbar({ onMenuClick, role }) {
                               <div className="flex items-center gap-3">
                                 {!notification.isRead && (
                                   <button
-                                    onClick={() => handleMarkRead(notification)}
+                                    onClick={e => {
+                                      e.stopPropagation()
+                                      handleMarkRead(notification)
+                                    }}
                                     disabled={actionLoading === notification._id}
                                     className="text-blue-400 hover:text-blue-300 text-[10px] font-medium disabled:opacity-50"
                                   >
@@ -356,7 +433,10 @@ function Topbar({ onMenuClick, role }) {
                                 )}
 
                                 <button
-                                  onClick={() => handleDelete(notification._id)}
+                                  onClick={e => {
+                                    e.stopPropagation()
+                                    handleDelete(notification._id)
+                                  }}
                                   disabled={actionLoading === notification._id}
                                   className="text-gray-600 hover:text-red-400 transition disabled:opacity-50"
                                   aria-label="Delete notification"
@@ -395,9 +475,9 @@ function Topbar({ onMenuClick, role }) {
               {user?.name || "User"}
             </p>
             <p className="text-gray-500 text-[10px]">
-              {role === "admin"
+              {currentRole === "admin"
                 ? "Administrator"
-                : role === "employer" || role === "recruiter"
+                : currentRole === "employer" || currentRole === "recruiter"
                   ? "Employer"
                   : "Candidate"}
             </p>

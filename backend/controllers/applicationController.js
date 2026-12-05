@@ -99,10 +99,8 @@ export const getJobApplicants = async (req, res) => {
             return res.status(403).json({ message: "You cannot view applicants for this job" })
         }
 
-        const applications = await Application.find({
-            job: req.params.jobId
-        })
-            .populate("candidate", "name email")
+        const applications = await Application.find({ job: req.params.jobId })
+            .populate("candidate", "name email location bio skills")
             .populate("job", "title")
             .sort({ appliedAt: -1 })
 
