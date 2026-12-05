@@ -1,24 +1,32 @@
 
-import {
-  Menu,
-  Bell,
-  Search,
-  ChevronDown
-} from "lucide-react";
+import { Menu, Bell, Search, LogOut } from "lucide-react"
+import { useNavigate } from "react-router-dom"
+import { useAuth } from "../../context/AuthContext"
 
 function Topbar({ onMenuClick, role }) {
+  const { user, logout } = useAuth()
+  const navigate = useNavigate()
+
   const roleName = {
     candidate: "Candidate workspace",
-    recruiter: "Employer workspace",
+    employer: "Employer workspace",
     admin: "Admin workspace"
-  };
+  }
+
+  const handleLogout = () => {
+    logout()
+    navigate("/login", { replace: true })
+  }
+
+  const initials = user?.name
+    ?.split(" ")
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase() || "U"
 
   return (
-    <header className="h-[76px] bg-[#0B1220]/90
-      backdrop-blur-xl border-b border-white/[0.08]
-      flex items-center justify-between px-5 md:px-8
-      sticky top-0 z-30">
-
+    <header className="h-[76px] bg-[#0B1220]/90 backdrop-blur-xl border-b border-white/[0.08] flex items-center justify-between px-5 md:px-8 sticky top-0 z-30">
       <div className="flex items-center gap-4">
         <button
           onClick={onMenuClick}
@@ -39,52 +47,44 @@ function Topbar({ onMenuClick, role }) {
       </div>
 
       <div className="flex items-center gap-3 md:gap-5">
-
-        <button className="hidden md:flex items-center gap-2
-          bg-[#111C30] border border-white/[0.08]
-          rounded-lg px-3 py-2 text-gray-500 text-xs">
+        <button className="hidden md:flex items-center gap-2 bg-[#111C30] border border-white/[0.08] rounded-lg px-3 py-2 text-gray-500 text-xs">
           <Search size={15} />
           Quick search...
         </button>
 
         <button
-          className="relative p-2 text-gray-400
-            hover:text-white transition"
+          className="relative p-2 text-gray-400 hover:text-white transition"
           aria-label="Notifications"
         >
           <Bell size={19} />
-          <span className="absolute top-1 right-1
-            w-2 h-2 rounded-full bg-blue-500
-            border border-[#0B1220]" />
         </button>
 
-        <div className="flex items-center gap-2 pl-3
-          border-l border-white/10">
-
-          <div className="w-9 h-9 rounded-full
-            bg-gradient-to-br from-blue-500 to-cyan-400
-            flex items-center justify-center
-            text-white text-xs font-bold">
-            JD
+        <div className="flex items-center gap-3 pl-3 border-l border-white/10">
+          <div className="w-9 h-9 rounded-full bg-gradient-to-br from-blue-500 to-cyan-400 flex items-center justify-center text-white text-xs font-bold">
+            {initials}
           </div>
 
           <div className="hidden sm:block">
             <p className="text-white text-xs font-semibold">
-              John Doe
+              {user?.name || "User"}
             </p>
-            <p className="text-gray-500 text-[10px]">
-              {role === "admin" ? "Administrator" :
-                role === "recruiter" ? "Employer" : "Candidate"}
+            <p className="text-gray-500 text-[10px] capitalize">
+              {user?.role || role}
             </p>
           </div>
 
-          <ChevronDown size={14}
-            className="hidden sm:block text-gray-500" />
+          <button
+            onClick={handleLogout}
+            title="Logout"
+            aria-label="Logout"
+            className="p-2 text-gray-400 hover:text-red-400 transition"
+          >
+            <LogOut size={17} />
+          </button>
         </div>
-
       </div>
     </header>
-  );
+  )
 }
 
-export default Topbar;
+export default Topbar

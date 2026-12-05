@@ -1,16 +1,8 @@
-import { createContext, useContext, useState } from "react"
+
+import { createContext, useContext, useEffect, useState } from "react"
 import api from "../api/axios"
 
 const AuthContext = createContext(null)
-
-const getStoredUser = () => {
-  try {
-    const user = localStorage.getItem("user") || sessionStorage.getItem("user")
-    return user ? JSON.parse(user) : null
-  } catch {
-    return null
-  }
-}
 
 export const getDashboardPath = (role) => {
   if (role === "admin") return "/admin"
@@ -19,7 +11,8 @@ export const getDashboardPath = (role) => {
 }
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(getStoredUser)
+  const [user, setUser] = useState(null)
+  const [loading, setLoading] = useState(true)
 
   const saveAuth = (data, remember = true) => {
     localStorage.removeItem("token")
@@ -28,7 +21,6 @@ export function AuthProvider({ children }) {
     sessionStorage.removeItem("user")
 
     const storage = remember ? localStorage : sessionStorage
-
     storage.setItem("token", data.token)
     storage.setItem("user", JSON.stringify(data.user))
     setUser(data.user)
@@ -54,8 +46,34 @@ export function AuthProvider({ children }) {
     setUser(null)
   }
 
+  useEffect(() => {
+    const verifySession = async () => {
+      const token = localStorage.getItem("token") || sessionStorage.getItem("token")
+
+      if (!token) {
+        setLoading(false)
+        return
+      }
+
+      try {
+        const { data } = await api.get("/users/profile")
+        const verifiedUser = data.user || data
+
+        setUser(verifiedUser)
+        const storage = localStorage.getItem("token") ? localStorage : sessionStorage
+        storage.setItem("user", JSON.stringify(verifiedUser))
+      } catch {
+        logout()
+      } finally {
+        setLoading(false)
+      }
+    }
+
+    verifySession()
+  }, [])
+
   return (
-    <AuthContext.Provider value={{ user, login, register, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   )
