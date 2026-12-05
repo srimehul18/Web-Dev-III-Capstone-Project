@@ -1,16 +1,65 @@
-# React + Vite
+# Nexvanta – Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+The frontend of **Nexvanta**, a full-stack job and internship portal built using React and Vite. It provides an interactive, responsive interface for candidates, employers, and administrators.
 
-Currently, two official plugins are available:
+## Tech Stack
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+- React.js
+- Vite
+- Tailwind CSS
+- React Router DOM
+- Axios
+- Lucide React
 
-## React Compiler
+## Features
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+- User registration and login
+- Role-based dashboards
+- Job browsing, searching, and filtering
+- Job application and saved jobs management
+- Candidate profile and resume management
+- Employer job and applicant management
+- Admin dashboard and moderation tools
+- Responsive UI
 
-## Expanding the ESLint configuration
+## Getting Started
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+### 1. Install Dependencies
+
+```bash
+npm install
+```
+
+### 2. Configure Environment Variables
+
+Create a `.env` file in the frontend directory:
+
+```env
+VITE_API_URL=http://localhost:5000/api
+```
+
+### 3. Start Development Server
+
+```bash
+npm run dev
+```
+
+The frontend runs at:
+
+`http://localhost:5173`
+
+### 4. Production Build
+
+```bash
+npm run build
+```
+
+## Backend Integration
+
+The frontend communicates with the Nexvanta REST API using Axios. Configure `VITE_API_URL` to point to the backend server.
+
+**Live Application:** https://nexvanta.vercel.app
+
+---
+
+Part of the **Nexvanta – Job & Internship Portal** capstone project.
