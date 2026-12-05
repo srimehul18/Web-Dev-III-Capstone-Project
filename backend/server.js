@@ -11,7 +11,7 @@ import path from "path"
 import { fileURLToPath } from "url"
 import adminRoutes from "./routes/adminRoutes.js"
 import dashboardRoutes from "./routes/dashboardRoutes.js"
-
+import notificationRoutes from "./routes/notificationRoutes.js"
 dotenv.config()
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -33,6 +33,7 @@ app.use("/api/jobs", jobRoutes)
 app.use("/api/applications", applicationRoutes)
 app.use("/api/admin", adminRoutes)
 app.use("/api/dashboard", dashboardRoutes)
+app.use("/api/notifications", notificationRoutes)
 app.get("/", (req, res) => {
   res.json({ message: "Job Portal API is running!" });
 });
