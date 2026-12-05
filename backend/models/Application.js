@@ -42,6 +42,21 @@ const applicationSchema = new mongoose.Schema(
       default: ""
     },
 
+    interviewDetails: {
+      date: {
+        type: String,
+        default: ""
+      },
+      time: {
+        type: String,
+        default: ""
+      },
+      venue: {
+        type: String,
+        default: ""
+      }
+    },
+
     appliedAt: {
       type: Date,
       default: Date.now

@@ -113,59 +113,125 @@ export const getJobApplicants = async (req, res) => {
     }
 }
 
+
 export const updateApplicationStatus = async (req, res) => {
-    try {
-        const { status, employerNotes } = req.body
+  try {
+    const { status, employerNotes, interviewDetails } = req.body
 
-        const allowedStatuses = [
-            "reviewed",
-            "shortlisted",
-            "interview",
-            "rejected",
-            "accepted"
-        ]
+    const allowedStatuses = [
+      "reviewed",
+      "shortlisted",
+      "interview",
+      "rejected",
+      "accepted"
+    ]
 
-        if (!status || !allowedStatuses.includes(status)) {
-            return res.status(400).json({ message: "Invalid application status" })
-        }
-
-        const application = await Application.findById(req.params.id)
-            .populate("job")
-
-        if (!application) {
-            return res.status(404).json({ message: "Application not found" })
-        }
-
-        if (
-            application.job.postedBy.toString() !== req.user._id.toString() &&
-            req.user.role !== "admin"
-        ) {
-            return res.status(403).json({ message: "You cannot update this application" })
-        }
-
-        application.status = status
-
-        if (employerNotes !== undefined) {
-            application.employerNotes = employerNotes
-        }
-
-        await application.save()
-        await Notification.create({
-            recipient: application.candidate,
-            title: "Application status updated",
-            message: `Your application for ${application.job.title} is now ${status}`,
-            type: "status",
-            relatedId: application._id
-        })
-
-        return res.status(200).json({
-            message: "Application status updated successfully",
-            application
-        })
-
-    } catch (error) {
-        return res.status(500).json({ message: error.message })
+    if (!status || !allowedStatuses.includes(status)) {
+      return res.status(400).json({ message: "Invalid application status" })
     }
+
+    if (status === "interview") {
+      const { date, time, venue } = interviewDetails || {}
+
+      if (!date || !time || !venue?.trim()) {
+        return res.status(400).json({
+          message: "Interview date, time and venue are required"
+        })
+      }
+
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+        return res.status(400).json({ message: "Invalid interview date" })
+      }
+
+      const [year, month, day] = date.split("-").map(Number)
+      const parsedDate = new Date(year, month - 1, day)
+
+      if (
+        parsedDate.getFullYear() !== year ||
+        parsedDate.getMonth() !== month - 1 ||
+        parsedDate.getDate() !== day
+      ) {
+        return res.status(400).json({ message: "Invalid interview date" })
+      }
+
+      const today = new Date()
+      const todayString = [
+        today.getFullYear(),
+        String(today.getMonth() + 1).padStart(2, "0"),
+        String(today.getDate()).padStart(2, "0")
+      ].join("-")
+
+      if (date < todayString) {
+        return res.status(400).json({
+          message: "Interview date cannot be in the past"
+        })
+      }
+
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) {
+        return res.status(400).json({ message: "Invalid interview time" })
+      }
+    }
+
+    const application = await Application.findById(req.params.id)
+      .populate("job")
+
+    if (!application) {
+      return res.status(404).json({ message: "Application not found" })
+    }
+
+    if (
+      application.job.postedBy.toString() !== req.user._id.toString() &&
+      req.user.role !== "admin"
+    ) {
+      return res.status(403).json({
+        message: "You cannot update this application"
+      })
+    }
+
+    application.status = status
+
+    if (employerNotes !== undefined) {
+      application.employerNotes = employerNotes
+    }
+
+    if (status === "interview") {
+      application.interviewDetails = {
+        date: interviewDetails.date,
+        time: interviewDetails.time,
+        venue: interviewDetails.venue.trim()
+      }
+    }
+
+    await application.save()
+
+    const candidate = await User.findById(application.candidate)
+      .select("notificationPreferences")
+
+    if (candidate?.notificationPreferences?.applicationUpdates !== false) {
+      const message = status === "interview"
+        ? `Interview scheduled for ${interviewDetails.date} at ${interviewDetails.time}. Venue: ${interviewDetails.venue}`
+        : `Your application for ${application.job.title} is now ${status}`
+
+      await Notification.create({
+        recipient: application.candidate,
+        title: status === "interview"
+          ? "Interview scheduled"
+          : "Application status updated",
+        message,
+        type: "status",
+        relatedId: application._id
+      })
+    }
+
+    return res.status(200).json({
+      message: status === "interview"
+        ? "Interview scheduled successfully"
+        : "Application status updated successfully",
+      application
+    })
+  } catch (error) {
+    return res.status(500).json({ message: error.message })
+  }
 }
 
 export const getApplicationById = async (req, res) => {

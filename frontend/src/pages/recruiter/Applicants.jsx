@@ -4,7 +4,8 @@ import { useSearchParams } from "react-router-dom"
 import {
   Users, FileText, MapPin, RefreshCw, BriefcaseBusiness,
   CalendarDays, Clock3, CheckCircle2, XCircle, Eye,
-  GraduationCap, Sparkles, ChevronDown
+  GraduationCap, Sparkles, ChevronDown,
+  ChevronLeft, ChevronRight
 } from "lucide-react"
 import DashboardLayout from "../../layouts/DashboardLayout"
 import { getMyJobs, getApplicants, updateApplicantStatus } from "../../api/employer"
@@ -38,7 +39,16 @@ function Applicants() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
   const [busy, setBusy] = useState("")
-
+  const [interviewApplication, setInterviewApplication] = useState(null)
+  const [calendarOpen, setCalendarOpen] = useState(false)
+  const [calendarMonth, setCalendarMonth] = useState(() => new Date())
+  const [interviewForm, setInterviewForm] = useState({
+    date: "",
+    hour: "09",
+    minute: "00",
+    period: "AM",
+    venue: ""
+  })
   const selectedJob = searchParams.get("job") || ""
   const currentJob = jobs.find(job => job._id === selectedJob)
 
@@ -90,18 +100,38 @@ function Applicants() {
     if (selectedJob) loadApplicants(selectedJob)
   }, [selectedJob])
 
-  const changeStatus = async (applicationId, status) => {
+  const changeStatus = async (applicationId, status, details = null) => {
     try {
       setBusy(applicationId)
       setError("")
 
-      await updateApplicantStatus(applicationId, { status })
+      const payload = status === "interview"
+        ? { status, interviewDetails: details }
+        : { status }
+
+      const data = await updateApplicantStatus(applicationId, payload)
 
       setApplications(current =>
         current.map(item =>
-          item._id === applicationId ? { ...item, status } : item
+          item._id === applicationId
+            ? {
+              ...item,
+              ...data.application,
+              candidate: item.candidate,
+              job: item.job
+            }
+            : item
         )
       )
+
+      setInterviewApplication(null)
+      setInterviewForm({
+        date: "",
+        hour: "09",
+        minute: "00",
+        period: "AM",
+        venue: ""
+      })
     } catch (err) {
       setError(err.response?.data?.message || "Unable to update applicant status")
     } finally {
@@ -153,6 +183,64 @@ function Applicants() {
     )
 
     return Math.round((matched.length / requiredSkills.length) * 100)
+  }
+
+  const formatLocalDate = (date) => {
+    const year = date.getFullYear()
+    const month = String(date.getMonth() + 1).padStart(2, "0")
+    const day = String(date.getDate()).padStart(2, "0")
+
+    return `${year}-${month}-${day}`
+  }
+
+  const selectedDate = interviewForm.date
+    ? new Date(`${interviewForm.date}T00:00:00`)
+    : null
+
+  const firstDay = new Date(
+    calendarMonth.getFullYear(),
+    calendarMonth.getMonth(),
+    1
+  )
+
+  const daysInMonth = new Date(
+    calendarMonth.getFullYear(),
+    calendarMonth.getMonth() + 1,
+    0
+  ).getDate()
+
+  const startingDay = (firstDay.getDay() + 6) % 7
+
+  const calendarDays = [
+    ...Array(startingDay).fill(null),
+    ...Array.from({ length: daysInMonth }, (_, i) => i + 1)
+  ]
+
+  const todayString = formatLocalDate(new Date())
+
+  const changeCalendarMonth = (offset) => {
+    setCalendarMonth(current =>
+      new Date(
+        current.getFullYear(),
+        current.getMonth() + offset,
+        1
+      )
+    )
+  }
+
+  const selectCalendarDate = (day) => {
+    const date = new Date(
+      calendarMonth.getFullYear(),
+      calendarMonth.getMonth(),
+      day
+    )
+
+    setInterviewForm(current => ({
+      ...current,
+      date: formatLocalDate(date)
+    }))
+
+    setCalendarOpen(false)
   }
 
   return (
@@ -359,10 +447,10 @@ function Applicants() {
                             {skillMatch !== null && (
                               <div className="w-24 shrink-0 rounded-xl border border-white/[0.07] bg-[#0B1220] px-3 py-3 text-center">
                                 <p className={`text-2xl font-bold ${skillMatch >= 70
-                                    ? "text-emerald-400"
-                                    : skillMatch >= 40
-                                      ? "text-amber-400"
-                                      : "text-red-400"
+                                  ? "text-emerald-400"
+                                  : skillMatch >= 40
+                                    ? "text-amber-400"
+                                    : "text-red-400"
                                   }`}>
                                   {skillMatch}%
                                 </p>
@@ -445,7 +533,25 @@ function Applicants() {
                               <select
                                 value={application.status}
                                 disabled={busy === application._id}
-                                onChange={e => changeStatus(application._id, e.target.value)}
+                                onChange={e => {
+                                  const nextStatus = e.target.value
+
+                                  if (nextStatus === "interview") {
+                                    setInterviewApplication(application)
+                                    setInterviewForm({
+                                      date: "",
+                                      hour: "09",
+                                      minute: "00",
+                                      period: "AM",
+                                      venue: ""
+                                    })
+                                    setCalendarMonth(new Date())
+                                    setCalendarOpen(false)
+
+                                  } else {
+                                    changeStatus(application._id, nextStatus)
+                                  }
+                                }}
                                 className="w-full appearance-none rounded-xl border border-white/10 bg-[#0B1220] px-4 py-2.5 pr-9 text-xs font-semibold capitalize text-gray-200 outline-none transition focus:border-blue-500 disabled:opacity-50 sm:w-40"
                               >
                                 {statuses.map(status => (
@@ -474,6 +580,291 @@ function Applicants() {
             )}
           </>
         )}
+
+        {interviewApplication && (
+          <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/70 p-4">
+            <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#111C30] p-6 shadow-2xl">
+
+              <div className="mb-6">
+                <p className="text-purple-400 text-xs font-bold uppercase tracking-wider">
+                  Recruitment
+                </p>
+                <h2 className="mt-2 text-xl font-bold text-white">
+                  Schedule interview
+                </h2>
+                <p className="mt-1 text-sm text-gray-400">
+                  For {interviewApplication.candidate?.name || "Candidate"}
+                </p>
+              </div>
+
+              <form
+                onSubmit={e => {
+                  e.preventDefault()
+
+                  let hour = Number(interviewForm.hour)
+
+                  if (interviewForm.period === "AM") {
+                    if (hour === 12) hour = 0
+                  } else {
+                    if (hour !== 12) hour += 12
+                  }
+
+                  const formattedTime =
+                    `${String(hour).padStart(2, "0")}:${interviewForm.minute}`
+
+                  changeStatus(interviewApplication._id, "interview", {
+                    date: interviewForm.date,
+                    time: formattedTime,
+                    venue: interviewForm.venue
+                  })
+                }}
+                className="space-y-5"
+              >
+
+                <div className="relative">
+                  <label className="mb-2 block text-xs font-medium text-gray-400">
+                    Interview date
+                  </label>
+
+                  <button
+                    type="button"
+                    onClick={() => setCalendarOpen(current => !current)}
+                    className={`flex w-full items-center justify-between rounded-xl border bg-[#0B1220] px-4 py-3 text-sm transition ${calendarOpen
+                      ? "border-purple-500 ring-2 ring-purple-500/20"
+                      : "border-white/10 hover:border-purple-500/50"
+                      }`}
+                  >
+                    <span className={selectedDate ? "text-white" : "text-gray-500"}>
+                      {selectedDate
+                        ? selectedDate.toLocaleDateString("en-IN", {
+                          day: "numeric",
+                          month: "long",
+                          year: "numeric"
+                        })
+                        : "Select interview date"}
+                    </span>
+
+                    <CalendarDays size={18} className="text-purple-400" />
+                  </button>
+
+                  {calendarOpen && (
+                    <div className="absolute left-0 right-0 top-full z-[110] mt-2 rounded-2xl border border-white/10 bg-[#111C30] p-4 shadow-2xl shadow-black/50">
+
+                      <div className="mb-5 flex items-center justify-between">
+                        <button
+                          type="button"
+                          onClick={() => changeCalendarMonth(-1)}
+                          className="rounded-lg p-2 text-gray-400 hover:bg-white/5 hover:text-white"
+                          aria-label="Previous month"
+                        >
+                          <ChevronLeft size={19} />
+                        </button>
+
+                        <div className="text-center">
+                          <p className="text-sm font-bold text-white">
+                            {calendarMonth.toLocaleDateString("en-IN", {
+                              month: "long",
+                              year: "numeric"
+                            })}
+                          </p>
+                        </div>
+
+                        <button
+                          type="button"
+                          onClick={() => changeCalendarMonth(1)}
+                          className="rounded-lg p-2 text-gray-400 hover:bg-white/5 hover:text-white"
+                          aria-label="Next month"
+                        >
+                          <ChevronRight size={19} />
+                        </button>
+                      </div>
+
+                      <div className="mb-2 grid grid-cols-7 gap-1">
+                        {["Mo", "Tu", "We", "Th", "Fr", "Sa", "Su"].map(day => (
+                          <div
+                            key={day}
+                            className="py-2 text-center text-[10px] font-semibold text-gray-500"
+                          >
+                            {day}
+                          </div>
+                        ))}
+                      </div>
+
+                      <div className="grid grid-cols-7 gap-1">
+                        {calendarDays.map((day, index) => {
+                          if (!day) {
+                            return <div key={`empty-${index}`} />
+                          }
+
+                          const date = new Date(
+                            calendarMonth.getFullYear(),
+                            calendarMonth.getMonth(),
+                            day
+                          )
+
+                          const dateString = formatLocalDate(date)
+                          const isPast = dateString < todayString
+                          const isSelected = interviewForm.date === dateString
+                          const isToday = dateString === todayString
+
+                          return (
+                            <button
+                              key={day}
+                              type="button"
+                              disabled={isPast}
+                              onClick={() => selectCalendarDate(day)}
+                              className={`aspect-square rounded-lg text-xs font-medium transition ${isSelected
+                                ? "bg-purple-600 text-white shadow-lg shadow-purple-600/20"
+                                : isToday
+                                  ? "border border-purple-500/50 text-purple-300"
+                                  : isPast
+                                    ? "cursor-not-allowed text-gray-700"
+                                    : "text-gray-300 hover:bg-purple-500/20 hover:text-white"
+                                }`}
+                            >
+                              {day}
+                            </button>
+                          )
+                        })}
+                      </div>
+
+                      <div className="mt-4 flex items-center justify-between border-t border-white/[0.07] pt-3">
+                        <span className="text-[10px] text-gray-500">
+                          Past dates are unavailable
+                        </span>
+
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setCalendarMonth(new Date())
+                            setInterviewForm(current => ({
+                              ...current,
+                              date: todayString
+                            }))
+                            setCalendarOpen(false)
+                          }}
+                          className="text-xs font-semibold text-purple-400 hover:text-purple-300"
+                        >
+                          Today
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-xs font-medium text-gray-400">
+                    Interview time
+                  </label>
+
+                  <div className="grid grid-cols-3 gap-2">
+
+                    <select
+                      value={interviewForm.hour}
+                      onChange={e =>
+                        setInterviewForm(current => ({
+                          ...current,
+                          hour: e.target.value
+                        }))
+                      }
+                      className="rounded-xl border border-white/10 bg-[#0B1220] px-3 py-3 text-sm text-white outline-none focus:border-purple-500"
+                    >
+                      {Array.from({ length: 12 }, (_, i) => {
+                        const value = String(i + 1).padStart(2, "0")
+                        return (
+                          <option key={value} value={value}>
+                            {value}
+                          </option>
+                        )
+                      })}
+                    </select>
+
+                    <select
+                      value={interviewForm.minute}
+                      onChange={e =>
+                        setInterviewForm(current => ({
+                          ...current,
+                          minute: e.target.value
+                        }))
+                      }
+                      className="rounded-xl border border-white/10 bg-[#0B1220] px-3 py-3 text-sm text-white outline-none focus:border-purple-500"
+                    >
+                      {Array.from({ length: 60 }, (_, i) => {
+                        const value = String(i).padStart(2, "0")
+                        return (
+                          <option key={value} value={value}>
+                            {value}
+                          </option>
+                        )
+                      })}
+                    </select>
+
+                    <select
+                      value={interviewForm.period}
+                      onChange={e =>
+                        setInterviewForm(current => ({
+                          ...current,
+                          period: e.target.value
+                        }))
+                      }
+                      className="rounded-xl border border-white/10 bg-[#0B1220] px-3 py-3 text-sm text-white outline-none focus:border-purple-500"
+                    >
+                      <option value="AM">AM</option>
+                      <option value="PM">PM</option>
+                    </select>
+
+                  </div>
+
+                  <p className="mt-2 text-[10px] text-gray-500">
+                    Select hour, minutes and AM/PM
+                  </p>
+                </div>
+
+                <div>
+                  <label className="mb-2 block text-xs font-medium text-gray-400">
+                    Venue / Meeting link
+                  </label>
+
+                  <textarea
+                    required
+                    rows={3}
+                    value={interviewForm.venue}
+                    onChange={e =>
+                      setInterviewForm(current => ({
+                        ...current,
+                        venue: e.target.value
+                      }))
+                    }
+                    placeholder="Enter office address or online meeting link"
+                    className="w-full resize-none rounded-xl border border-white/10 bg-[#0B1220] px-4 py-3 text-sm text-white outline-none placeholder:text-gray-600 focus:border-purple-500"
+                  />
+                </div>
+
+                <div className="flex gap-3 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setInterviewApplication(null)}
+                    className="flex-1 rounded-xl border border-white/10 px-4 py-3 text-sm text-gray-300 hover:bg-white/5"
+                  >
+                    Cancel
+                  </button>
+
+                  <button
+                    type="submit"
+                    disabled={busy === interviewApplication._id}
+                    className="flex-1 rounded-xl bg-purple-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-purple-500 disabled:opacity-50"
+                  >
+                    {busy === interviewApplication._id
+                      ? "Scheduling..."
+                      : "Confirm interview"}
+                  </button>
+                </div>
+
+              </form>
+            </div>
+          </div>
+        )}
+
       </div>
     </DashboardLayout>
   )
