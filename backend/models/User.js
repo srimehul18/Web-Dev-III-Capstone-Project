@@ -58,6 +58,36 @@ const userSchema = new mongoose.Schema(
       trim: true
     }],
 
+    education: {
+      type: String,
+      trim: true,
+      default: ""
+    },
+
+    experience: {
+      type: String,
+      trim: true,
+      default: ""
+    },
+
+    linkedin: {
+      type: String,
+      trim: true,
+      default: ""
+    },
+
+    github: {
+      type: String,
+      trim: true,
+      default: ""
+    },
+
+    portfolio: {
+      type: String,
+      trim: true,
+      default: ""
+    },
+
     resume: {
       type: String,
       default: ""
@@ -67,6 +97,7 @@ const userSchema = new mongoose.Schema(
       type: mongoose.Schema.Types.ObjectId,
       ref: "Job"
     }],
+
     notificationPreferences: {
       applicationUpdates: {
         type: Boolean,
@@ -81,7 +112,6 @@ const userSchema = new mongoose.Schema(
         default: false
       }
     }
-
   },
   {
     timestamps: true

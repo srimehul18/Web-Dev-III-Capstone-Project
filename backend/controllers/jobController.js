@@ -1,5 +1,6 @@
 import Job from "../models/Job.js"
 import Company from "../models/Company.js"
+import JobReport from "../models/JobReport.js"
 
 export const createJob = async (req, res) => {
     try {
@@ -234,4 +235,152 @@ export const deleteJob = async (req, res) => {
     } catch (error) {
         return res.status(500).json({ message: error.message })
     }
+}
+
+
+export const createJobReport = async (req, res) => {
+  try {
+    const { reason, details = "" } = req.body
+    const { id } = req.params
+
+    const allowedReasons = [
+      "fake_listing",
+      "misleading_information",
+      "scam_or_fraud",
+      "inappropriate_content",
+      "other"
+    ]
+
+    if (!allowedReasons.includes(reason)) {
+      return res.status(400).json({
+        message: "Please select a valid report reason"
+      })
+    }
+
+    const job = await Job.findById(id)
+
+    if (!job || job.status !== "active") {
+      return res.status(404).json({
+        message: "Job listing not found or unavailable"
+      })
+    }
+
+    if (job.postedBy.toString() === req.user._id.toString()) {
+      return res.status(403).json({
+        message: "You cannot report your own listing"
+      })
+    }
+
+    const existingReport = await JobReport.findOne({
+      job: id,
+      reporter: req.user._id,
+      status: "pending"
+    })
+
+    if (existingReport) {
+      return res.status(409).json({
+        message: "You have already reported this listing"
+      })
+    }
+
+    const report = await JobReport.create({
+      job: id,
+      reporter: req.user._id,
+      reason,
+      details: details.trim()
+    })
+
+    return res.status(201).json({
+      message: "Report submitted successfully. Our team will review it.",
+      report
+    })
+  } catch (error) {
+    return res.status(500).json({ message: error.message })
+  }
+}
+
+export const getJobReports = async (req, res) => {
+  try {
+    const reports = await JobReport.find()
+      .populate("job", "title status company")
+      .populate({
+        path: "job",
+        populate: {
+          path: "company",
+          select: "name"
+        }
+      })
+      .populate("reporter", "name email")
+      .sort({ createdAt: -1 })
+
+    return res.status(200).json({
+      count: reports.length,
+      reports
+    })
+  } catch (error) {
+    return res.status(500).json({ message: error.message })
+  }
+}
+
+export const updateJobReport = async (req, res) => {
+  try {
+    const {
+      status,
+      adminNote = "",
+      action = "none"
+    } = req.body
+
+    const allowedStatuses = ["reviewed", "dismissed"]
+
+    if (!allowedStatuses.includes(status)) {
+      return res.status(400).json({
+        message: "Invalid report status"
+      })
+    }
+
+    if (!["none", "close_job"].includes(action)) {
+      return res.status(400).json({
+        message: "Invalid moderation action"
+      })
+    }
+
+    const report = await JobReport.findById(req.params.reportId)
+      .populate("job")
+
+    if (!report) {
+      return res.status(404).json({
+        message: "Report not found"
+      })
+    }
+
+    if (action === "close_job" && report.job) {
+      report.job.status = "closed"
+      await report.job.save()
+    }
+
+    report.status = status
+    report.adminNote = adminNote.trim()
+
+    await report.save()
+
+    const updatedReport = await JobReport.findById(report._id)
+      .populate("job", "title status company")
+      .populate({
+        path: "job",
+        populate: {
+          path: "company",
+          select: "name"
+        }
+      })
+      .populate("reporter", "name email")
+
+    return res.status(200).json({
+      message: action === "close_job"
+        ? "Report reviewed and listing closed"
+        : "Report updated successfully",
+      report: updatedReport
+    })
+  } catch (error) {
+    return res.status(500).json({ message: error.message })
+  }
 }

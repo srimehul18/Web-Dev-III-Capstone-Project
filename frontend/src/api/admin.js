@@ -1,3 +1,4 @@
+
 import api from "./axios"
 
 export const getAdminStats = async () => {
@@ -11,7 +12,10 @@ export const getAdminUsers = async (params = {}) => {
 }
 
 export const updateUserStatus = async (id, isActive) => {
-  const { data } = await api.patch(`/admin/users/${id}/status`, { isActive })
+  const { data } = await api.patch(`/admin/users/${id}/status`, {
+    isActive
+  })
+
   return data
 }
 
@@ -21,7 +25,10 @@ export const getAdminCompanies = async () => {
 }
 
 export const verifyCompany = async (id, isVerified) => {
-  const { data } = await api.patch(`/admin/companies/${id}/verify`, { isVerified })
+  const { data } = await api.patch(`/admin/companies/${id}/verify`, {
+    isVerified
+  })
+
   return data
 }
 
@@ -31,6 +38,23 @@ export const getAdminJobs = async () => {
 }
 
 export const updateAdminJobStatus = async (id, status) => {
-  const { data } = await api.patch(`/admin/jobs/${id}/status`, { status })
+  const { data } = await api.patch(`/admin/jobs/${id}/status`, {
+    status
+  })
+
+  return data
+}
+
+export const getAdminJobReports = async () => {
+  const { data } = await api.get("/jobs/reports")
+  return data
+}
+
+export const updateAdminJobReport = async (reportId, payload) => {
+  const { data } = await api.patch(
+    `/jobs/reports/${reportId}`,
+    payload
+  )
+
   return data
 }

@@ -13,7 +13,8 @@ import {
     Building2,
     IndianRupee,
     CalendarDays,
-    Send
+    Send,
+    Flag
 } from "lucide-react"
 import DashboardLayout from "../../layouts/DashboardLayout"
 import { useAuth } from "../../context/AuthContext"
@@ -22,7 +23,8 @@ import {
     saveJob,
     removeSavedJob,
     getSavedJobs,
-    applyForJob
+    applyForJob,
+    reportJob
 } from "../../api/jobs"
 
 const initialFilters = {
@@ -83,6 +85,10 @@ function Jobs() {
     const [selectedJob, setSelectedJob] = useState(null)
     const [coverLetter, setCoverLetter] = useState("")
     const [applying, setApplying] = useState(false)
+    const [reportingJob, setReportingJob] = useState(null)
+    const [reportReason, setReportReason] = useState("")
+    const [reportDetails, setReportDetails] = useState("")
+    const [submittingReport, setSubmittingReport] = useState(false)
 
     const fetchJobs = async (currentPage = page, currentFilters = activeFilters) => {
         try {
@@ -177,10 +183,42 @@ function Jobs() {
         }
     }
 
+    const handleReport = async (event) => {
+        event.preventDefault()
+
+        if (!reportingJob || !reportReason) {
+            setActionError("Please select a reason for reporting this listing.")
+            return
+        }
+
+        try {
+            setSubmittingReport(true)
+            setActionError("")
+            setActionMessage("")
+
+            const data = await reportJob(
+                reportingJob._id,
+                reportReason,
+                reportDetails
+            )
+
+            setActionMessage(data.message || "Report submitted successfully")
+            setReportingJob(null)
+            setReportReason("")
+            setReportDetails("")
+        } catch (err) {
+            setActionError(
+                err.response?.data?.message || "Unable to submit report"
+            )
+        } finally {
+            setSubmittingReport(false)
+        }
+    }
+
     const handleApply = async (event) => {
         event.preventDefault()
 
-        if ( !hasResume)  {
+        if (!hasResume) {
             setActionError("Please upload your resume in My Profile before applying.")
             return
         }
@@ -497,17 +535,32 @@ function Jobs() {
                                                 {job.experience || "Fresher"}
                                             </span>
 
-                                            <button
-                                                onClick={() => {
-                                                    setSelectedJob(job)
-                                                    setCoverLetter("")
-                                                    setActionError("")
-                                                }}
-                                                className="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 transition"
-                                            >
-                                                Apply now
-                                                <ArrowRight size={14} />
-                                            </button>
+                                            <div className="flex items-center gap-2">
+                                                <button
+                                                    type="button"
+                                                    onClick={() => {
+                                                        setReportingJob(job)
+                                                        setReportReason("")
+                                                        setReportDetails("")
+                                                        setActionError("")
+                                                    }}
+                                                    className="border border-white/10 hover:border-red-500/40 hover:bg-red-500/10 hover:text-red-400 text-gray-400 px-3 py-2.5 rounded-lg text-xs font-semibold transition"
+                                                >
+                                                    Report
+                                                </button>
+
+                                                <button
+                                                    onClick={() => {
+                                                        setSelectedJob(job)
+                                                        setCoverLetter("")
+                                                        setActionError("")
+                                                    }}
+                                                    className="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2.5 rounded-lg text-xs font-semibold flex items-center gap-2 transition"
+                                                >
+                                                    Apply now
+                                                    <ArrowRight size={14} />
+                                                </button>
+                                            </div>
                                         </div>
                                     </article>
                                 )
@@ -615,6 +668,124 @@ function Jobs() {
                                 <Send size={15} />
                                 {applying ? "Submitting..." : "Submit application"}
                             </button>
+                        </form>
+                    </div>
+                </div>
+            )}
+            {reportingJob && (
+                <div className="fixed inset-0 z-[80] bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+                    <div className="w-full max-w-lg bg-[#111C30] border border-white/[0.1] rounded-2xl shadow-2xl overflow-hidden">
+
+                        <div className="p-5 md:p-6 border-b border-white/[0.08] flex items-start justify-between">
+                            <div>
+                                <div className="flex items-center gap-2 text-red-400 mb-2">
+                                    <Flag size={17} />
+                                    <span className="text-xs font-bold uppercase tracking-wider">
+                                        Listing feedback
+                                    </span>
+                                </div>
+
+                                <h2 className="text-white text-xl font-bold">
+                                    Report this listing
+                                </h2>
+
+                                <p className="text-gray-400 text-sm mt-1">
+                                    Help us keep the platform safe and trustworthy.
+                                </p>
+                            </div>
+
+                            <button
+                                type="button"
+                                onClick={() => setReportingJob(null)}
+                                className="text-gray-500 hover:text-white p-1"
+                                aria-label="Close report form"
+                            >
+                                <X size={20} />
+                            </button>
+                        </div>
+
+                        <form onSubmit={handleReport} className="p-5 md:p-6 space-y-5">
+
+                            <div className="bg-[#0B1220] border border-white/[0.06] rounded-xl p-4">
+                                <p className="text-gray-500 text-xs">
+                                    Listing being reported
+                                </p>
+                                <p className="text-white font-semibold text-sm mt-1">
+                                    {reportingJob.title}
+                                </p>
+                                <p className="text-gray-400 text-xs mt-1">
+                                    {reportingJob.company?.name || "Company"}
+                                </p>
+                            </div>
+
+                            <div>
+                                <label className="block text-gray-200 text-sm font-medium mb-2">
+                                    Why are you reporting this listing?
+                                    <span className="text-red-400 ml-1">*</span>
+                                </label>
+
+                                <select
+                                    required
+                                    value={reportReason}
+                                    onChange={e => setReportReason(e.target.value)}
+                                    className="w-full bg-[#0B1220] border border-white/[0.1] rounded-xl px-4 py-3 text-sm text-white outline-none focus:border-blue-500"
+                                >
+                                    <option value="">Select a reason</option>
+                                    <option value="fake_listing">Fake or fraudulent listing</option>
+                                    <option value="misleading_information">Misleading information</option>
+                                    <option value="scam_or_fraud">Scam or suspicious activity</option>
+                                    <option value="inappropriate_content">Inappropriate content</option>
+                                    <option value="other">Other</option>
+                                </select>
+                            </div>
+
+                            <div>
+                                <label className="block text-gray-200 text-sm font-medium mb-2">
+                                    Additional details
+                                    <span className="text-gray-500 text-xs font-normal ml-2">
+                                        (Optional)
+                                    </span>
+                                </label>
+
+                                <textarea
+                                    value={reportDetails}
+                                    onChange={e => setReportDetails(e.target.value)}
+                                    rows={4}
+                                    maxLength={1000}
+                                    placeholder="Tell us more about the issue..."
+                                    className="w-full bg-[#0B1220] border border-white/[0.1] rounded-xl px-4 py-3 text-sm text-white placeholder:text-gray-600 outline-none focus:border-blue-500 resize-none"
+                                />
+
+                                <p className="text-gray-600 text-[10px] text-right mt-1">
+                                    {reportDetails.length}/1000
+                                </p>
+                            </div>
+
+                            <div className="bg-amber-500/[0.07] border border-amber-500/15 rounded-xl p-3">
+                                <p className="text-amber-400 text-xs leading-relaxed">
+                                    Reports are reviewed by our administration team.
+                                    Please provide accurate information.
+                                </p>
+                            </div>
+
+                            <div className="flex items-center justify-end gap-2 pt-2">
+                                <button
+                                    type="button"
+                                    onClick={() => setReportingJob(null)}
+                                    className="px-4 py-2.5 rounded-xl border border-white/10 text-gray-400 hover:text-white text-sm font-medium transition"
+                                >
+                                    Cancel
+                                </button>
+
+                                <button
+                                    type="submit"
+                                    disabled={submittingReport || !reportReason}
+                                    className="px-5 py-2.5 rounded-xl bg-red-500 hover:bg-red-400 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-semibold flex items-center gap-2 transition"
+                                >
+                                    <Flag size={15} />
+                                    {submittingReport ? "Submitting..." : "Submit report"}
+                                </button>
+                            </div>
                         </form>
                     </div>
                 </div>

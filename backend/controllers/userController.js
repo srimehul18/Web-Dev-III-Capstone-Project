@@ -15,7 +15,18 @@ export const getMyProfile = async (req, res) => {
 
 export const updateMyProfile = async (req, res) => {
   try {
-    const allowedFields = ["name", "phone", "location", "bio", "skills"]
+    const allowedFields = [
+      "name",
+      "phone",
+      "location",
+      "bio",
+      "skills",
+      "education",
+      "experience",
+      "linkedin",
+      "github",
+      "portfolio"
+    ]
 
     allowedFields.forEach((field) => {
       if (req.body[field] !== undefined) {
@@ -36,14 +47,18 @@ export const updateMyProfile = async (req, res) => {
         location: req.user.location,
         bio: req.user.bio,
         skills: req.user.skills,
-        resume: req.user.resume
+        education: req.user.education,
+        experience: req.user.experience,
+        resume: req.user.resume,
+        linkedin: req.user.linkedin,
+        github: req.user.github,
+        portfolio: req.user.portfolio
       }
     })
   } catch (error) {
     return res.status(500).json({ message: error.message })
   }
 }
-
 
 export const uploadMyResume = async (req, res) => {
   try {
@@ -128,7 +143,9 @@ export const removeSavedJob = async (req, res) => {
 
     await req.user.save()
 
-    return res.status(200).json({ message: "Job removed from saved jobs" })
+    return res.status(200).json({
+      message: "Job removed from saved jobs"
+    })
   } catch (error) {
     return res.status(500).json({ message: error.message })
   }
@@ -154,6 +171,7 @@ export const getSavedJobs = async (req, res) => {
     return res.status(500).json({ message: error.message })
   }
 }
+
 export const changePassword = async (req, res) => {
   try {
     const { currentPassword, newPassword } = req.body
@@ -203,7 +221,8 @@ export const changePassword = async (req, res) => {
 
 export const getNotificationPreferences = async (req, res) => {
   try {
-    const user = await User.findById(req.user._id).select("notificationPreferences")
+    const user = await User.findById(req.user._id)
+      .select("notificationPreferences")
 
     return res.status(200).json({
       preferences: user.notificationPreferences

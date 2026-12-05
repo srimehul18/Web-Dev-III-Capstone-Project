@@ -39,8 +39,11 @@ function Applicants() {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
   const [busy, setBusy] = useState("")
+  const [noteDrafts, setNoteDrafts] = useState({})
+  const [savingNote, setSavingNote] = useState("")
   const [interviewApplication, setInterviewApplication] = useState(null)
   const [calendarOpen, setCalendarOpen] = useState(false)
+  const [candidateProfile, setCandidateProfile] = useState(null)
   const [calendarMonth, setCalendarMonth] = useState(() => new Date())
   const [interviewForm, setInterviewForm] = useState({
     date: "",
@@ -85,6 +88,7 @@ function Applicants() {
       setError("")
       const data = await getApplicants(jobId)
       setApplications(data.applications || [])
+      setNoteDrafts(Object.fromEntries((data.applications || []).map(item => [item._id, item.employerNotes || ""])))
     } catch (err) {
       setError(err.response?.data?.message || "Unable to load applicants")
     } finally {
@@ -136,6 +140,26 @@ function Applicants() {
       setError(err.response?.data?.message || "Unable to update applicant status")
     } finally {
       setBusy("")
+    }
+  }
+
+  const saveEmployerNote = async (application) => {
+    try {
+      setSavingNote(application._id)
+      setError("")
+      const data = await updateApplicantStatus(application._id, {
+        status: application.status,
+        employerNotes: noteDrafts[application._id] || ""
+      })
+      setApplications(current => current.map(item =>
+        item._id === application._id
+          ? { ...item, employerNotes: data.application.employerNotes }
+          : item
+      ))
+    } catch (err) {
+      setError(err.response?.data?.message || "Unable to save recruiter note")
+    } finally {
+      setSavingNote("")
     }
   }
 
@@ -503,8 +527,42 @@ function Applicants() {
                           </div>
                         )}
 
+                        <div className="rounded-xl border border-amber-500/15 bg-amber-500/[0.04] p-4 space-y-3">
+                          <div>
+                            <p className="text-xs font-semibold text-amber-300">Private recruiter notes</p>
+                            <p className="mt-1 text-[11px] text-gray-500">Only employers and administrators can see these notes.</p>
+                          </div>
+                          <textarea
+                            rows={3}
+                            value={noteDrafts[application._id] ?? application.employerNotes ?? ""}
+                            onChange={e => setNoteDrafts(current => ({ ...current, [application._id]: e.target.value }))}
+                            placeholder="Add interview feedback, strengths or follow-up reminders..."
+                            className="w-full rounded-xl border border-white/10 bg-[#0B1220] px-3 py-3 text-sm text-white placeholder:text-gray-600 outline-none focus:border-amber-500/40"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => saveEmployerNote(application)}
+                            disabled={savingNote === application._id}
+                            className="rounded-lg border border-amber-500/20 bg-amber-500/10 px-4 py-2 text-xs font-semibold text-amber-300 hover:bg-amber-500/20 disabled:opacity-50"
+                          >
+                            {savingNote === application._id ? "Saving..." : "Save private note"}
+                          </button>
+                        </div>
+
                         <div className="flex flex-col gap-3 border-t border-white/[0.07] pt-4 sm:flex-row sm:items-center sm:justify-between">
                           <div className="flex flex-wrap items-center gap-3">
+                            <button
+                              type="button"
+                              onClick={() => setCandidateProfile({
+                                ...candidate,
+                                applicationResume: application.resume
+                              })}
+                              className="flex items-center gap-2 rounded-xl border border-purple-500/20 bg-purple-500/10 px-4 py-2.5 text-xs font-semibold text-purple-400 transition hover:bg-purple-500/20"
+                            >
+                              <Eye size={15} />
+                              View Profile
+                            </button>
+
                             {application.resume ? (
                               <a
                                 href={getResumeUrl(application.resume)}
@@ -579,6 +637,144 @@ function Applicants() {
               </div>
             )}
           </>
+        )}
+
+        {candidateProfile && (
+          <div
+            className="fixed inset-0 z-[110] flex items-center justify-center bg-black/75 p-4"
+            onClick={() => setCandidateProfile(null)}
+          >
+            <div
+              className="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-2xl border border-white/10 bg-[#111C30] p-6 shadow-2xl"
+              onClick={e => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between gap-4 border-b border-white/[0.08] pb-5">
+                <div>
+                  <p className="text-purple-400 text-xs font-bold uppercase tracking-wider">
+                    Candidate profile
+                  </p>
+                  <h2 className="mt-2 text-2xl font-bold text-white">
+                    {candidateProfile.name || "Candidate"}
+                  </h2>
+                  <p className="mt-1 text-sm text-gray-400 break-all">
+                    {candidateProfile.email || "Email not available"}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setCandidateProfile(null)}
+                  className="rounded-lg border border-white/10 px-3 py-2 text-gray-400 hover:bg-white/5 hover:text-white"
+                  aria-label="Close candidate profile"
+                >
+                  ✕
+                </button>
+              </div>
+
+              <div className="mt-6 grid gap-4 sm:grid-cols-2">
+                {[
+                  { label: "Phone", value: candidateProfile.phone },
+                  { label: "Location", value: candidateProfile.location }
+                ].map(item => (
+                  <div key={item.label} className="rounded-xl bg-[#0B1220] p-4">
+                    <p className="text-xs text-gray-500">{item.label}</p>
+                    <p className="mt-2 text-sm text-white">
+                      {item.value || "Not provided"}
+                    </p>
+                  </div>
+                ))}
+              </div>
+
+              <div className="mt-5">
+                <h3 className="text-sm font-semibold text-white">Professional Bio</h3>
+                <p className="mt-2 rounded-xl bg-[#0B1220] p-4 text-sm leading-relaxed text-gray-400 whitespace-pre-wrap">
+                  {candidateProfile.bio || "No professional bio provided."}
+                </p>
+              </div>
+
+              <div className="mt-5 grid gap-4 sm:grid-cols-2">
+                <div>
+                  <h3 className="text-sm font-semibold text-white">Education</h3>
+                  <p className="mt-2 rounded-xl bg-[#0B1220] p-4 text-sm text-gray-400 whitespace-pre-wrap">{candidateProfile.education || "Not provided"}</p>
+                </div>
+                <div>
+                  <h3 className="text-sm font-semibold text-white">Experience</h3>
+                  <p className="mt-2 rounded-xl bg-[#0B1220] p-4 text-sm text-gray-400 whitespace-pre-wrap">{candidateProfile.experience || "Not provided"}</p>
+                </div>
+              </div>
+
+              <div className="mt-5">
+                <h3 className="text-sm font-semibold text-white">Skills</h3>
+                <div className="mt-3 flex flex-wrap gap-2">
+                  {candidateProfile.skills?.length ? (
+                    candidateProfile.skills.map((skill, index) => (
+                      <span
+                        key={`${skill}-${index}`}
+                        className="rounded-lg border border-emerald-500/20 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300"
+                      >
+                        {skill}
+                      </span>
+                    ))
+                  ) : (
+                    <p className="text-sm text-gray-500">No skills added.</p>
+                  )}
+                </div>
+              </div>
+
+              <div className="mt-6">
+                <h3 className="text-sm font-semibold text-white">
+                  Professional Links
+                </h3>
+                <div className="mt-3 flex flex-wrap gap-3">
+                  {[
+                    { label: "LinkedIn", url: candidateProfile.linkedin },
+                    { label: "GitHub", url: candidateProfile.github },
+                    { label: "Portfolio", url: candidateProfile.portfolio }
+                  ].filter(item => item.url).map(item => (
+                    <a
+                      key={item.label}
+                      href={item.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="rounded-xl border border-blue-500/20 bg-blue-500/10 px-4 py-2.5 text-xs font-semibold text-blue-400 hover:bg-blue-500/20"
+                    >
+                      {item.label} ↗
+                    </a>
+                  ))}
+
+                  {!candidateProfile.linkedin &&
+                    !candidateProfile.github &&
+                    !candidateProfile.portfolio && (
+                      <p className="text-sm text-gray-500">
+                        No professional links provided.
+                      </p>
+                    )}
+                </div>
+              </div>
+
+              <div className="mt-6 border-t border-white/[0.08] pt-5">
+                <h3 className="text-sm font-semibold text-white">Resume</h3>
+                {(candidateProfile.resume || candidateProfile.applicationResume) ? (
+                  <a
+                    href={getResumeUrl(
+                      candidateProfile.resume || candidateProfile.applicationResume
+                    )}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-3 inline-flex items-center gap-2 rounded-xl border border-blue-500/20 bg-blue-500/10 px-4 py-3 text-sm font-semibold text-blue-400 hover:bg-blue-500/20"
+                  >
+                    <FileText size={16} />
+                    View Resume
+                    <Eye size={14} />
+                  </a>
+                ) : (
+                  <p className="mt-2 text-sm text-gray-500">
+                    No resume uploaded.
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
         )}
 
         {interviewApplication && (

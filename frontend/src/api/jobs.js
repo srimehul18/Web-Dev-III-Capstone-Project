@@ -30,14 +30,25 @@ export const applyForJob = async (jobId, coverLetter = "") => {
   const { data } = await api.post(`/applications/job/${jobId}`, {
     coverLetter
   })
+
   return data
 }
+
 export const getCompanyJobs = async (companyId) => {
   const { data } = await api.get("/jobs", {
     params: {
       company: companyId,
       limit: 50
     }
+  })
+
+  return data
+}
+
+export const reportJob = async (jobId, reason, details = "") => {
+  const { data } = await api.post(`/jobs/${jobId}/report`, {
+    reason,
+    details
   })
 
   return data

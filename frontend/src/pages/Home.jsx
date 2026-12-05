@@ -102,7 +102,7 @@ function HeroPreview() {
             <div>
               <p className="text-gray-400 text-xs">Good morning,</p>
               <h3 className="text-white text-xl font-bold mt-1">
-                Alex Morgan <span className="text-xl">✦</span>
+                Mehul Srivastava <span className="text-xl">✦</span>
               </h3>
             </div>
 
