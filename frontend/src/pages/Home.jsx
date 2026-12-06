@@ -1,6 +1,6 @@
 
 import { useEffect, useState } from "react"
-import { useNavigate } from "react-router-dom"
+import { useNavigate, Link } from "react-router-dom"
 import { useAuth } from "../context/AuthContext"
 import { getJobs } from "../api/jobs"
 import {
@@ -23,6 +23,7 @@ import {
   Send
 } from "lucide-react"
 import Navbar from "../components/Navbar"
+import Footer from "../components/Footer";
 
 const heroPhrases = [
   "moves you forward.",
@@ -248,9 +249,9 @@ function JobCard({ job, onOpen }) {
           <span className="text-gray-600 text-[10px]">
             {job.createdAt
               ? new Date(job.createdAt).toLocaleDateString("en-IN", {
-                  day: "numeric",
-                  month: "short"
-                })
+                day: "numeric",
+                month: "short"
+              })
               : "Recently posted"}
           </span>
 
@@ -388,13 +389,13 @@ function Home() {
                 <ArrowRight size={18} className="group-hover:translate-x-1 transition-transform" />
               </a>
 
-              <a
-                href="/register"
+              <Link
+                to="/register"
                 className="flex items-center justify-center gap-2 border border-white/10 hover:bg-white/[0.05] hover:border-white/20 px-7 py-4 rounded-xl font-semibold transition"
               >
                 I'm hiring
                 <ArrowUpRight size={17} />
-              </a>
+              </Link>
             </div>
 
             <div className="mt-9 flex flex-wrap justify-center lg:justify-start gap-6 text-gray-500 text-xs">
@@ -614,63 +615,27 @@ function Home() {
             </p>
 
             <div className="mt-9 flex flex-col sm:flex-row justify-center gap-4">
-              <a
-                href="/register"
+              <Link
+                to="/register"
                 className="inline-flex items-center justify-center gap-2 bg-blue-500 hover:bg-blue-400 text-white px-7 py-4 rounded-xl font-semibold transition shadow-lg shadow-blue-500/20"
               >
-                Get started today <ArrowRight size={17} />
-              </a>
+                Get started today
+                <ArrowRight size={17} />
+              </Link>
 
-              <a
-                href="/candidate/jobs"
+              <Link
+                to="/candidate/jobs"
                 className="inline-flex items-center justify-center gap-2 border border-white/15 hover:bg-white/5 text-white px-7 py-4 rounded-xl font-semibold transition"
               >
-                Browse jobs <BriefcaseBusiness size={17} />
-              </a>
+                Browse jobs
+                <BriefcaseBusiness size={17} />
+              </Link>
             </div>
           </div>
         </div>
       </section>
 
-      <footer className="border-t border-white/[0.08] bg-[#070B14]">
-        <div className="max-w-7xl mx-auto px-6 lg:px-10 py-10">
-          <div className="flex flex-col md:flex-row justify-between gap-8">
-            <div>
-              <a href="/" className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-xl bg-blue-600 flex items-center justify-center">
-                  <BriefcaseBusiness size={19} />
-                </div>
-                <span className="text-lg font-bold">
-                  Nexvanta<span className="text-blue-400">.</span>
-                </span>
-              </a>
-
-              <p className="text-gray-500 text-sm mt-4 max-w-xs leading-relaxed">
-                Connecting talent with opportunity. Your journey, your next move.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap gap-12 text-sm">
-              <div className="space-y-3">
-                <p className="text-white font-semibold">Explore</p>
-                <a href="#jobs" className="block text-gray-500 hover:text-white transition">Find Jobs</a>
-                <a href="#features" className="block text-gray-500 hover:text-white transition">Features</a>
-              </div>
-
-              <div className="space-y-3">
-                <p className="text-white font-semibold">Account</p>
-                <a href="/login" className="block text-gray-500 hover:text-white transition">Log in</a>
-                <a href="/register" className="block text-gray-500 hover:text-white transition">Register</a>
-              </div>
-            </div>
-          </div>
-
-          <div className="border-t border-white/[0.08] mt-10 pt-6 flex flex-col sm:flex-row justify-between gap-3 text-xs text-gray-600">
-            <p>© 2026 Nexvanta. All rights reserved.</p>
-            <p>Built to connect talent with opportunity.</p>
-          </div>
-        </div>
-      </footer>
+     <Footer />
     </div>
   )
 }
